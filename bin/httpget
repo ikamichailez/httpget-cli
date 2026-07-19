@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -u
+
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$ROOT_DIR/lib/http_helpers.sh"
+
+usage() {
+  cat <<'USAGE'
+usage: httpget [--config FILE] [--timeout SECONDS] URL
+
+Prints: status time_total url_effective
+USAGE
+}
+
+main() {
+  local config_file="$ROOT_DIR/config/httpget.json"
+  local timeout_override=""
+  local url=""
+
+  while (($#)); do
+    case $1 in
+      -c|--config)
+        if (($# < 2)); then
+          printf 'httpget: %s needs a file\n' "$1" >&2
+          return 2
+        fi
+        config_file=$2
+        shift 2
+        ;;
+      -t|--timeout)
+        if (($# < 2)); then
+          printf 'httpget: %s needs seconds\n' "$1" >&2
+          return 2
+        fi
+        timeout_override=$2
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        return 0
+        ;;
+      --)
+        shift
+        if (($#)); then
+          url=$1
+        fi
+        break
+        ;;
+      -*)
+        printf 'httpget: unknown option %s\n' "$1" >&2
+        usage >&2
+        return 2
+        ;;
+      *)
+        url=$1
+        shift
+        ;;
+    esac
+  done
+
+  if [[ -z $url ]]; then
+    usage >&2
+    return 2
+  fi
+
+  if ! http_load_config "$config_file"; then
+    printf 'httpget: cannot read config: %s\n' "$config_file" >&2
+    return 2
+  fi
+
+  if [[ -n $timeout_override ]]; then
+    HTTP_TIMEOUT=$timeout_override
+  fi
+
+  if ! http_validate_url "$url"; then
+    printf 'httpget: invalid URL: %s\n' "$url" >&2
+    return 2
+  fi
+
+  http_run "$url"
+}
+
+main "$@"
