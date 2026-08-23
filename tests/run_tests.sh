@@ -27,6 +27,26 @@ test_defaults() {
   assert_eq 'httpget/0.1' "$HTTP_USER_AGENT" 'default agent'
 }
 
+test_config() {
+  local dir
+  local file
+
+  dir=$(mktemp -d)
+  file=$dir/httpget.json
+  cat >"$file" <<'JSON'
+{
+  "timeout": 7,
+  "connect_timeout": 2,
+  "user_agent": "probe/2"
+}
+JSON
+  http_load_config "$file"
+  assert_eq '7' "$HTTP_TIMEOUT" 'config timeout'
+  assert_eq '2' "$HTTP_CONNECT_TIMEOUT" 'config connect timeout'
+  assert_eq 'probe/2' "$HTTP_USER_AGENT" 'config user agent'
+  rm -rf "$dir"
+}
+
 test_url_validation() {
   if http_validate_url 'https://example.test/path'; then
     assert_eq 'valid' 'valid' 'https url accepted'
@@ -68,6 +88,7 @@ STUB
 }
 
 test_defaults
+test_config
 test_url_validation
 test_run_with_stub
 
