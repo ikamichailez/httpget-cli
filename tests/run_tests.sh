@@ -87,10 +87,24 @@ STUB
   rm -rf "$dir"
 }
 
+test_entrypoint_help() {
+  local output
+
+  if output=$("$ROOT_DIR/bin/httpget" --help); then
+    case $output in
+      usage:*) assert_eq 'usage' 'usage' 'help usage line' ;;
+      *) assert_eq 'usage' 'other' 'help usage line' ;;
+    esac
+  else
+    assert_eq '0' '1' 'help exits zero'
+  fi
+}
+
 test_defaults
 test_config
 test_url_validation
 test_run_with_stub
+test_entrypoint_help
 
 if ((failures > 0)); then
   printf '%s checks, %s failures\n' "$checks" "$failures" >&2
