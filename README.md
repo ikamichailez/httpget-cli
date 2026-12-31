@@ -11,3 +11,5 @@ Example output:
 ```text
 204 0.123 https://httpbin.org/status/204
 ```
+
+Exit codes: `0` success, `2` usage or config error.
